@@ -1,6 +1,6 @@
 <ul>
     {% for location in locations %}
-        <li class="p-2 hover:bg-gray-100">
+        <li class="p-2 hover:bg-gray-100" data-location-id="{{ location.id }}">
             <a class="underline hover:no-underline" href="{% url 'toponym_detail' location.slug %}">{{ location.name }}</a>
         </li>
     {% endfor %}

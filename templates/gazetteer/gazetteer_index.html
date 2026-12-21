@@ -14,7 +14,7 @@
 
             <section id="gazetteer" class="flex flex-col md:flex-row w-full p-4 my-10">
                 <div class="flex flex-col md:flex-row w-full p-2 gap-x-4">
-        {# Left column #}
+                    {# Left column #}
                     <div class="w-1/3 md:w-1/4 h-screen overflow-auto border p-3 m-3">
                         <input name="q" type="text" placeholder="Search toponyms..." class="p-2 border border-gray-300 rounded mt-4 mb-2 w-full" id="searchToponyms" hx-get="{% url 'search_toponyms' %}" hx-trigger="keyup changed delay:500ms" hx-target="#toponymsList">
                         <hr class="border-gray-300">
@@ -22,7 +22,7 @@
                             {% include "partials/toponyms_list.html" with locations=locations %}
                         </div>
                     </div>
-        {# Right column #}
+                    {# Right column #}
                     <div class="w-2/3 md:w-3/4 h-screen" id="map"></div>
                 </div>
             </section>
@@ -31,17 +31,17 @@
                 const map = L.map('map').setView([41.163, 28.766], 3);
                 window.addBasemap(map, "{{ CARTO_API_KEY }}");
 
-    // Store markers in a Map object for easy lookup
+                // Store markers in a Map object for easy lookup
                 const markersByLocationId = new Map();
 
-    // Initialize the marker cluster group
+                // Initialize the marker cluster group
                 const markers = L.markerClusterGroup();
 
                 fetch("/api/toponyms")
                     .then(response => response.json())
                     .then(data => {
                         data.forEach(toponym => {
-                // Skip if coordinates are null
+                            // Skip if coordinates are null
                             if (toponym.latitude === null || toponym.longitude === null) {
                                 return;
                             }
@@ -62,48 +62,58 @@
                                 }</a>`
                             );
 
-                // Store marker reference
+                            // Store marker reference
                             markersByLocationId.set(toponym.id, circleMarker);
 
                             circleMarker.addTo(map);
                         });
 
-            // Add hover effects
-                        const listItems = document.querySelectorAll('#toponymsList li');
-                        listItems.forEach(item => {
-                            item.addEventListener('mouseenter', (e) => {
-                                const locationId = item.dataset.locationId;
-        // Affect all markers
-                                markersByLocationId.forEach((marker, id) => {
-                                    if (id === parseInt(locationId)) {
-                // Highlighted marker
-                                        marker.setStyle({
-                                            radius: 8,
-                                            fillColor: '#4daf4a',
-                                            fillOpacity: 1
-                                        });
-                                        marker.bringToFront();
-                                    } else {
-                // Non-highlighted markers
-                                        marker.setStyle({
-                                            radius: 4, // Make other points smaller
-                                            fillColor: '#B91C1C',
-                                            fillOpacity: 0.4 // Optional: can also reduce opacity
-                                        });
-                                    }
-                                });
-                            });
+                        // Add hover effects
+                        const toponymsList = document.getElementById('toponymsList');
 
-                            item.addEventListener('mouseleave', (e) => {
-        // Reset all markers to original style
-                                markersByLocationId.forEach((marker) => {
+                        const highlightMarker = (locationId) => {
+                            markersByLocationId.forEach((marker, id) => {
+                                if (id === locationId) {
+                                    // Highlighted marker
                                     marker.setStyle({
-                                        radius: 6,
-                                        fillColor: '#B91C1C',
-                                        fillOpacity: 0.6
+                                        radius: 8,
+                                        fillColor: '#4daf4a',
+                                        fillOpacity: 1
                                     });
+                                    marker.bringToFront();
+                                } else {
+                                    // Non-highlighted markers
+                                    marker.setStyle({
+                                        radius: 4, // Make other points smaller
+                                        fillColor: '#B91C1C',
+                                        fillOpacity: 0.4 // Optional: can also reduce opacity
+                                    });
+                                }
+                            });
+                        };
+
+                        const resetMarkers = () => {
+                            markersByLocationId.forEach((marker) => {
+                                marker.setStyle({
+                                    radius: 6,
+                                    fillColor: '#B91C1C',
+                                    fillOpacity: 0.6
                                 });
                             });
+                        };
+
+                        toponymsList.addEventListener('mouseover', (e) => {
+                            const item = e.target.closest('li[data-location-id]');
+                            if (item) {
+                                highlightMarker(parseInt(item.dataset.locationId, 10));
+                            }
+                        });
+
+                        toponymsList.addEventListener('mouseout', (e) => {
+                            const item = e.target.closest('li[data-location-id]');
+                            if (item && !item.contains(e.relatedTarget)) {
+                                resetMarkers();
+                            }
                         });
                     })
                     .catch(error => console.error('Error fetching toponym data:', error));
